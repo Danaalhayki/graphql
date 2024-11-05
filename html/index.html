@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <header>
+        <h1>Profile Page</h1>
+        <button onclick="logout()">Logout</button>
+    </header>
+    <div class="container">
+        <h2>Welcome, <span id="username"></span></h2>
+        <!-- <p><strong>XP:</strong> <span id="xp"></span></p>
+        <p><strong>Grades:</strong> <span id="grades"></span></p>
+        <p><strong>Skills:</strong> <span id="skills"></span></p> -->
+        
+        <div class="graph" id="xpGraph"></div>
+        <div class="graph" id="auditGraph"></div>
+    </div>
+    <script src="../js/profile.js"></script>
+    <script src="../js/graphs.js"></script>
+</body>
+</html>

@@ -17,8 +17,11 @@ document.addEventListener('DOMContentLoaded', () => {
         
         if (response.ok) {
             const data = await response.json();
-            localStorage.setItem('jwt', data.token);
+            
+            localStorage.setItem('jwt', data);
             window.location.href = 'index.html';
+            console.log(usernameOrEmail)
+            console.log(data)
         } else {
             alert('Invalid credentials');
         }

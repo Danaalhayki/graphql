@@ -73,7 +73,7 @@ function drawXPByProjectGraph(transactions) {
     
     // Filter and group XP by project
     const projectXP = transactions
-        .filter(t => t.type === 'xp' && t.path.includes('bh-module'))
+        .filter(t => t.type === 'xp' && t.path.includes('bh-module') && !t.path.includes('piscine'))
         .reduce((acc, t) => {
             try {
                 const pathParts = t.path.split('/');
@@ -229,196 +229,7 @@ function drawXPByProjectGraph(transactions) {
 }
 
 // Function to draw pass/fail ratio graph
-function drawProjectPassFailGraph(results) {
-    const container = document.getElementById('passFailGraph');
-    container.innerHTML = '<h3>Projects Pass/Fail Ratio</h3>';
-    
-    const width = 900;
-    const height = 400;
-    const padding = { top: 40, right: 40, bottom: 100, left: 60 };
 
-    // Filter and group results by project
-    const projectResults = results
-        .filter(r => r.path && r.path.includes('bh-module'))
-        .reduce((acc, r) => {
-            try {
-                const pathParts = r.path.split('/');
-                const projectName = pathParts[pathParts.length - 1]
-                    .replace(/^project-/, '')
-                    .replace(/-/g, ' ');
-                
-                if (!acc[projectName]) {
-                    acc[projectName] = { pass: 0, fail: 0 };
-                }
-                
-                if (r.grade >= 1) {
-                    acc[projectName].pass++;
-                } else {
-                    acc[projectName].fail++;
-                }
-            } catch (error) {
-                console.error('Error processing result:', error);
-            }
-            return acc;
-        }, {});
-
-    // Convert to array and sort by total attempts
-    const projectData = Object.entries(projectResults)
-        .map(([project, data]) => ({
-            project,
-            pass: data.pass,
-            fail: data.fail,
-            total: data.pass + data.fail,
-            ratio: (data.pass / (data.pass + data.fail)) * 100
-        }))
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 10);
-
-    if (projectData.length === 0) {
-        container.innerHTML += '<p>No project results data available.</p>';
-        return;
-    }
-
-    const svg = createSVG(width, height);
-    
-    const barWidth = 60;
-    const gap = 20;
-    const maxAttempts = Math.max(...projectData.map(d => d.total));
-    const yScale = (height - padding.top - padding.bottom) / maxAttempts;
-
-    // Create bars and labels
-    projectData.forEach((data, i) => {
-        const x = padding.left + i * (barWidth + gap);
-        
-        // Create pass bar (green)
-        const passHeight = data.pass * yScale;
-        const passY = height - padding.bottom - passHeight;
-        const passBar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        passBar.setAttribute("x", x);
-        passBar.setAttribute("y", passY);
-        passBar.setAttribute("width", barWidth);
-        passBar.setAttribute("height", passHeight);
-        passBar.setAttribute("fill", "#4CAF50");
-        passBar.setAttribute("rx", "4");
-        passBar.setAttribute("ry", "4");
-
-        // Create fail bar (red)
-        const failHeight = data.fail * yScale;
-        const failY = passY - failHeight;
-        const failBar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        failBar.setAttribute("x", x);
-        failBar.setAttribute("y", failY);
-        failBar.setAttribute("width", barWidth);
-        failBar.setAttribute("height", failHeight);
-        failBar.setAttribute("fill", "#F44336");
-        failBar.setAttribute("rx", "4");
-        failBar.setAttribute("ry", "4");
-
-        // Add hover effect
-        const addHoverEffect = (element, color, darkColor) => {
-            element.addEventListener('mouseover', () => {
-                element.setAttribute("fill", darkColor);
-                tooltip.style.display = 'block';
-                tooltip.style.left = `${x + barWidth/2}px`;
-                tooltip.style.top = `${failY - 20}px`;
-                tooltip.textContent = `${data.project}
-Pass: ${data.pass} (${data.ratio.toFixed(1)}%)
-Fail: ${data.fail} (${(100 - data.ratio).toFixed(1)}%)`;
-            });
-            element.addEventListener('mouseout', () => {
-                element.setAttribute("fill", color);
-                tooltip.style.display = 'none';
-            });
-        };
-
-        addHoverEffect(passBar, "#4CAF50", "#388E3C");
-        addHoverEffect(failBar, "#F44336", "#D32F2F");
-
-        svg.appendChild(passBar);
-        svg.appendChild(failBar);
-
-        // Add project name label
-        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute("x", x + barWidth / 2);
-        text.setAttribute("y", height - padding.bottom + 20);
-        text.setAttribute("text-anchor", "middle");
-        text.setAttribute("transform", `rotate(-45, ${x + barWidth / 2}, ${height - padding.bottom + 20})`);
-        text.textContent = data.project;
-        text.style.fontSize = "12px";
-
-        // Add ratio label above the bar
-        const ratioText = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        ratioText.setAttribute("x", x + barWidth / 2);
-        ratioText.setAttribute("y", failY - 5);
-        ratioText.setAttribute("text-anchor", "middle");
-        ratioText.textContent = `${data.ratio.toFixed(1)}%`;
-        ratioText.style.fontSize = "12px";
-        ratioText.style.fontWeight = "bold";
-
-        svg.appendChild(text);
-        svg.appendChild(ratioText);
-    });
-
-    // Add Y-axis
-    const yAxis = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    yAxis.setAttribute("x1", padding.left);
-    yAxis.setAttribute("y1", padding.top);
-    yAxis.setAttribute("x2", padding.left);
-    yAxis.setAttribute("y2", height - padding.bottom);
-    yAxis.setAttribute("stroke", "#333");
-    svg.appendChild(yAxis);
-
-    // Add Y-axis labels
-    for (let i = 0; i <= 5; i++) {
-        const yValue = Math.round(maxAttempts * i / 5);
-        const yLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        const yPos = height - padding.bottom - (i * (height - padding.top - padding.bottom) / 5);
-        yLabel.setAttribute("x", padding.left - 10);
-        yLabel.setAttribute("y", yPos);
-        yLabel.setAttribute("text-anchor", "end");
-        yLabel.setAttribute("alignment-baseline", "middle");
-        yLabel.textContent = yValue;
-        yLabel.style.fontSize = "12px";
-        svg.appendChild(yLabel);
-    }
-
-    // Create tooltip with better formatting
-    const tooltip = document.createElement('div');
-    tooltip.style.cssText = `
-        position: absolute;
-        display: none;
-        background: rgba(0, 0, 0, 0.8);
-        color: white;
-        padding: 8px 12px;
-        border-radius: 4px;
-        font-size: 12px;
-        pointer-events: none;
-        transform: translate(-50%, -100%);
-        white-space: pre;
-        text-align: center;
-    `;
-
-    // Add legend with ratio information
-    const legend = document.createElement('div');
-    const totalPasses = projectData.reduce((sum, d) => sum + d.pass, 0);
-    const totalAttempts = projectData.reduce((sum, d) => sum + d.total, 0);
-    const overallRatio = ((totalPasses / totalAttempts) * 100).toFixed(1);
-    
-    legend.innerHTML = `
-        <div style="margin-top: 10px; text-align: center;">
-            <span style="color: #4CAF50">■</span> Pass
-            <span style="color: #F44336; margin-left: 10px;">■</span> Fail
-            <div style="margin-top: 5px;">
-                Overall Pass Rate: ${overallRatio}%
-            </div>
-        </div>
-    `;
-
-    container.style.position = 'relative';
-    container.appendChild(svg);
-    container.appendChild(tooltip);
-    container.appendChild(legend);
-}
 
 // Function to draw XP progress over time
 function drawXPProgressGraph(transactions) {
@@ -431,7 +242,7 @@ function drawXPProgressGraph(transactions) {
 
     // Filter XP transactions and sort by date
     const xpData = transactions
-    .filter(t => t.type === 'xp' && t.path.includes('bh-module') && !t.path.includes('/piscine-js/'))
+    .filter(t => t.type === 'xp' && t.path.includes('bh-module') && !t.path.includes('piscine'))
     .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
 console.log(xpData);
